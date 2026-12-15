@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פאזל הפרומפט</title>
+<meta name="claude:search" content="משחק פאזל בעברית ללימוד כתיבת פרומפטים לסטודנטים: גוררים חלקי פאזל עם תשובות אל עשרה חריצים שבכל אחד שאלה על שלב בכתיבת פרומפט — מטרה, הקשר, תפקיד, פורמט, מגבלות ואיטרציה. שתי משימות: שאלה על שעונים צירקדיים ושאלה על כשרות בעסקי מזון בישראל. כמה חלקים חולקים אותה צורה, ולכן צריך לחשוב ולא רק להתאים צורה. בסיום נחשפים שני הפרומפטים השלמים.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101225);--ink:light-dark(#14142b,#f1f1f8);--muted:light-dark(#4f5068,#b9bacb);--ind:light-dark(#1d4ed8,#7ea0ff);--band:light-dark(#1d4ed8,#1a3aa8);--paper:light-dark(#ffffff,#1b1e38);--soft:light-dark(#f1f3f9,#181b33);--coral:light-dark(#14142b,#ffc300);--yel:#ffc300;--blu:#1d4ed8;--edge:light-dark(#14142b,#05050f);--b:1;--k:.8;--fs:13}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 16px/1.55 Assistant,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Assistant,Arial,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:#fff;padding:28px 16px 22px}
+.band .in{max-width:1240px;margin:auto;display:grid;gap:14px}
+.band h1{font-size:clamp(32px,5vw,48px);line-height:1.05}
+.band p{margin:0;max-width:68ch;font-size:17px;color:#e6e6ff}
+.steps{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:4px 0 0;list-style:none}
+.steps li{border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 14px;font-weight:600;font-size:15px;transition:background .3s,color .3s}
+.steps li.on{background:var(--yel);color:#14142b;border-color:var(--yel)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:16px}
+.band p,.task p,.pr dd,.think li,.bar span,.slot .q,.task h2{font-weight:700}
+.meta b{font-family:Rubik,sans-serif;font-size:22px}
+.meta button{margin-inline-start:auto;background:transparent;color:#fff;border:1.5px solid #fff;border-radius:10px;padding:8px 16px;min-height:44px}
+.meta button:hover{background:#fff;color:var(--blu)}
+</style>
+<header class="band">
+  <div class="in">
+    <h1>פאזל הפרומפט</h1>
+    <p>שתי משימות, עשרה חריצים, עשרים חלקים. כל חריץ שואל על שלב אחר בכתיבת פרומפט. גררו לחריץ את החלק שעונה עליו, או לחצו על חלק ואז על חריץ. כמה חלקים חולקים אותה צורה — קראו לפני שאתם מניחים.</p>
+    <ol class="steps" id="steps"></ol>
+    <div class="meta"><span>במקום: <b id="cnt">0/10</b></span><span>ניסיונות שגויים: <b id="err">0</b></span><button id="reset" type="button">ערבוב והתחלה מחדש</button></div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:22px 16px 120px}
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-bottom:10px}
+.task{background:var(--soft);border-radius:14px;padding:14px 18px;border-inline-start:8px solid var(--blu)}.task+.task{border-color:var(--yel)}
+.task h2{font-size:19px;margin-bottom:4px}
+.task p{margin:0;color:var(--muted)}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:0;padding:6px 0}
+.cell{width:calc(280px*var(--k));height:calc(225px*var(--k));margin:-6px -4px}
+.pc{position:relative;width:calc(280px*var(--k));height:calc(225px*var(--k));pointer-events:none;transform:rotate(var(--rot,0deg));transition:transform .15s;user-select:none;-webkit-user-select:none}
+.pc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.c1{--pf:var(--yel);--pt:#14142b}.c2{--pf:var(--blu);--pt:#fff}
+.pc path{fill:var(--pf,var(--paper));stroke:var(--edge);stroke-width:2.4;pointer-events:visiblePainted;cursor:grab;touch-action:none;filter:drop-shadow(0 2px 3px rgba(20,20,70,.18));transition:fill .3s,stroke .3s}
+.pc .tx{position:absolute;inset:calc(54px*var(--k)) calc(58px*var(--k));display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(var(--fs)*1px);line-height:1.3;font-weight:700;pointer-events:auto;cursor:grab;touch-action:none;color:var(--pt,var(--ink))}
+.tray .pc:hover,.tray .pc:focus-visible{transform:rotate(0) scale(1.06);z-index:5}
+.pc:focus-visible{outline:none}.pc:focus-visible path,.pc.sel path{stroke:var(--edge);stroke-width:6}
+.pc.sel{transform:rotate(0) scale(1.06);z-index:6}
+.pc.drag{position:fixed;z-index:60;--k:var(--b);--fs:calc(13.5*var(--b));transform:none;transition:none}
+.pc.drag path{filter:drop-shadow(0 10px 14px rgba(20,20,70,.35));cursor:grabbing}
+.pc.nope{animation:nope .4s}
+@keyframes nope{20%,60%{translate:-7px 0}40%,80%{translate:7px 0}}
+</style>
+<main>
+  <section class="tasks" aria-label="המשימות">
+    <div class="task"><h2>שורה עליונה · משימה א׳: שעונים צירקדיים</h2><p>נועה, סטודנטית שנה א׳ בפסיכולוגיה, לומדת למבחנים בעיקר בלילה. היא רוצה לשאול צ׳אטבוט איך השעון הביולוגי משפיע על הריכוז שלה.</p></div>
+    <div class="task"><h2>שורה תחתונה · משימה ב׳: כשרות בעסקי מזון</h2><p>איתי כותב עבודה סמינריונית במנהל עסקים על השפעת הכשרות על מסעדות קטנות בישראל. הוא רוצה עזרה בתכנון סקירת הספרות — לא שיכתבו לו את העבודה.</p></div>
+  </section>
+
+  <div class="tray" id="trayTop" aria-label="חלקי פאזל"></div>
+
+<style>
+.wrap{display:flex;justify-content:center;padding:8px 0}
+.board{position:relative;width:calc(1160px*var(--b));height:calc(390px*var(--b));flex:none}
+.board>svg{position:absolute;inset:0;width:100%;height:100%}
+.board>svg path{fill:var(--soft);stroke:var(--ind);stroke-width:2;stroke-dasharray:7 6;opacity:.85}
+.slot{position:absolute;left:calc((30 + var(--x)*220)*var(--b)*1px);top:calc((30 + var(--y)*165)*var(--b)*1px);width:calc(220px*var(--b));height:calc(165px*var(--b));background:none;border:0;color:var(--ink);padding:calc(26px*var(--b)) calc(30px*var(--b));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(4px*var(--b));border-radius:6px}
+.slot .h{font-family:Rubik,sans-serif;font-weight:700;color:var(--ind);font-size:calc(13px*var(--b))}
+.slot .q{font-size:calc(14px*var(--b));line-height:1.3}
+.slot.over{background:color-mix(in srgb,var(--ind) 16%,transparent)}
+.slot.ready{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--coral) 60%,transparent)}
+.slot[disabled]{cursor:default}
+.board .pc{position:absolute;left:calc(var(--x)*220px*var(--b));top:calc(var(--y)*165px*var(--b));--k:var(--b);--fs:calc(13.5*var(--b));transform:none;z-index:2}
+.board .pc path{stroke:var(--edge);cursor:default}
+.board .pc .tx{cursor:default}
+.board .pc.snap{animation:snap .45s ease-out}
+@keyframes snap{0%{scale:1.08}100%{scale:1}}
+.fin .tray{opacity:.35;pointer-events:none;transition:opacity 1s}
+.board.done .pc path{stroke-width:4;filter:none;transition:stroke-width .8s}
+</style>
+  <div class="wrap" id="wrap"><div class="board" id="board" role="group" aria-label="לוח הפאזל"><svg id="outline" viewBox="0 0 1160 390" aria-hidden="true"></svg></div></div>
+
+  <div class="tray" id="trayBot" aria-label="חלקי פאזל"></div>
+
+<style>
+#reveal{margin-top:34px;display:grid;gap:18px}#reveal[hidden]{display:none}
+#reveal h2{font-size:clamp(28px,4vw,40px)}
+#reveal>p{margin:0;color:var(--muted);max-width:70ch}
+.prompts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.pr{background:var(--blu);color:#fff;border-radius:18px;padding:20px 22px;display:grid;gap:10px;align-content:start}
+.pr h3{font-size:20px}
+.pr dl{margin:0;display:grid;gap:8px}
+.pr.rb{background:var(--yel);color:#14142b}.pr.rb dt{color:var(--blu)}.pr.rb button{background:var(--blu);color:#fff}
+.pr dt{font-weight:700;font-size:14px;color:var(--yel)}
+.pr dd{margin:0;font-size:17px}
+.pr button{justify-self:start;background:var(--yel);color:#14142b;border:0;border-radius:10px;padding:8px 18px;min-height:44px;font-weight:700}
+.think{background:var(--soft);border-radius:14px;padding:16px 20px}
+.think h3{font-size:19px;margin-bottom:6px}
+.think ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+</style>
+  <section id="reveal" hidden aria-live="polite">
+    <h2 id="doneTitle">הפאזל הושלם</h2>
+    <p>כך נראים שני הפרומפטים כשכל השלבים במקום. שימו לב שהסדר לא מחייב: אפשר לפתוח בתפקיד ולסיים במטרה, כל עוד כל הרכיבים שם.</p>
+    <div class="prompts" id="prompts"></div>
+    <div class="think"><h3>שאלות למחשבה</h3><ul>
+      <li>איזה רכיב הייתם משנים אם נועה הייתה מבקשת הסבר לילד בן 10?</li>
+      <li>למה ספרן אקדמי מתאים לפרומפט של איתי יותר ממשגיח כשרות?</li>
+      <li>גם פרומפט טוב לא מבטיח שהמקורות קיימים. איפה תבדקו כל מקור שהמודל מציע?</li>
+    </ul></div>
+  </section>
+</main>
+
+<style>
+.bar{position:fixed;inset-inline:0;bottom:0;z-index:40;background:var(--paper);border-top:3px solid var(--ind);box-shadow:0 -6px 20px rgba(20,20,70,.12);padding:12px 16px}
+.bar .in{max-width:1240px;margin:auto;display:grid;gap:2px}
+.bar strong{font-family:Rubik,sans-serif;font-size:17px}
+.bar span{font-size:16px}
+.bar.good strong{color:var(--ind)}
+.bar.bad{border-top:6px solid var(--yel)}.bar.bad strong{color:var(--ink)}
+@media(max-width:700px){:root{--k:.6;--fs:10.5}main{padding-inline:8px}.band{padding-top:20px}.bar span{font-size:15px}}
+</style>
+<div class="bar" id="bar"><div class="in" aria-live="polite"><strong id="barT">איך משחקים</strong><span id="barB">גררו חלק אל חריץ בפאזל, או לחצו על חלק ואז על חריץ. לחיצה על חריץ ריק מציגה את השאלה שלו.</span></div></div>
+
+<script>
+{
+/* ============ נתונים — ניתן לערוך כאן בלי לגעת בלוגיקה ============ */
+const STEPS = {
+  goal: 'מטרה ברורה', context: 'הקשר', role: 'תפקיד למודל',
+  format: 'פורמט וצורה', limits: 'מגבלות וכללים', iterate: 'שיפור באיטרציה'
+};
+const TASKS = { A: { tag: 'א׳', name: 'הפרומפט של נועה — שעונים צירקדיים' }, B: { tag: 'ב׳', name: 'הפרומפט של איתי — כשרות בעסקי מזון' } };
+// x = עמודה מימין לשמאל (0 = הימנית), y = שורה
+const SLOTS = [
+  { id: 'A1', task: 'A', col: 0, step: 'goal',    answer: 'a1', q: 'איזה משפט אומר מה נועה רוצה לקבל בסוף?' },
+  { id: 'A2', task: 'A', col: 1, step: 'context', answer: 'a2', q: 'איזה פרט יעזור למודל להבין מי שואלת?' },
+  { id: 'A3', task: 'A', col: 2, step: 'role',    answer: 'a3', q: 'מנקודת המבט של מי כדאי שהמודל יענה?' },
+  { id: 'A4', task: 'A', col: 3, step: 'format',  answer: 'a4', q: 'איך התשובה צריכה להיראות?' },
+  { id: 'A5', task: 'A', col: 4, step: 'limits',  answer: 'a5', q: 'מה ישמור על תשובה קצרה ואמינה?' },
+  { id: 'B1', task: 'B', col: 0, step: 'goal',    answer: 'b1', q: 'מה איתי צריך לבקש כדי להתקדם בעבודה?' },
+  { id: 'B2', task: 'B', col: 1, step: 'context', answer: 'b2', q: 'מה המודל צריך לדעת על העבודה?' },
+  { id: 'B3', task: 'B', col: 2, step: 'role',    answer: 'b3', q: 'מי יעזור הכי טוב באיתור מקורות?' },
+  { id: 'B4', task: 'B', col: 3, step: 'limits',  answer: 'b4', q: 'אילו כללים יבטיחו תשובה הוגנת ואמינה?' },
+  { id: 'B5', task: 'B', col: 4, step: 'iterate', answer: 'b5', q: 'התשובה הראשונה כללית מדי. מה כותבים עכשיו?' }
+];
+// slot: לאיזה חריץ החלק שייך (לצורך הצורה); decoy: true = חלק מטעה
+const PIECES = [
+  { id: 'a1', slot: 'A1', text: 'הסבר איך השעון הביולוגי משפיע על הריכוז במשך היממה, כדי שאבנה לוח לימוד למבחנים.', note: 'זו מטרה ברורה: מה רוצים לקבל (הסבר) ולשם מה (לבנות לוח לימוד).' },
+  { id: 'a1x', slot: 'A1', decoy: true, text: 'ספר לי על שעונים צירקדיים.', note: 'זה נושא בלי מטרה. המודל לא יודע מה תעשי עם התשובה, ולכן יחזיר סקירה כללית.' },
+  { id: 'a1y', slot: 'A1', decoy: true, text: 'אתה מומחה עולמי לחקר השינה.', note: 'זה תפקיד, לא מטרה. המשפט לא אומר מה רוצים לקבל בסוף.' },
+  { id: 'a2', slot: 'A2', text: 'אני בשנה א׳ בפסיכולוגיה, בלי רקע בביולוגיה, ולומדת בעיקר בשעות הלילה.', note: 'זה הקשר: מי שואלת, מה הרקע שלה ומתי היא לומדת. כך ההסבר יותאם לה.' },
+  { id: 'a3', slot: 'A3', text: 'פעל כמרצה לכרונוביולוגיה שמסביר לסטודנטים בשנה הראשונה.', note: 'זה תפקיד: נקודת מבט של מומחה שיודע להסביר למתחילים.' },
+  { id: 'a4', slot: 'A4', text: 'הצג טבלה: שעה ביממה | מה קורה בגוף | איזה סוג לימוד מתאים.', note: 'זה פורמט: הוא קובע איך התשובה תיראה — טבלה בשלוש עמודות.' },
+  { id: 'am', slot: 'A3', decoy: true, text: 'תענה הכי טוב ומפורט שאתה יכול.', note: 'המשפט נשמע טוב אבל לא מוסיף מידע: אין בו הקשר, תפקיד או פורמט, ו"מפורט" רק מאריך את התשובה.' },
+  { id: 'a5', slot: 'A5', text: 'עד 150 מילים, הסבר כל מונח מקצועי, וסמן טענות שכדאי לאמת במאמר מדעי.', note: 'אלה מגבלות וכללים: אורך, שפה פשוטה, וסימון טענות לבדיקה במקורות.' },
+  { id: 'a5x', slot: 'A5', decoy: true, text: 'אל תטעה.', note: 'זו משאלה, לא כלל. המודל לא יודע איך לעמוד בה — עדיף לבקש ממנו לסמן טענות לבדיקה.' },
+  { id: 'a5y', slot: 'A5', decoy: true, text: 'כתוב כל מה שידוע על הנושא.', note: 'זה ההפך ממגבלה: הבקשה מרחיבה את התשובה במקום למקד אותה.' },
+  { id: 'b1', slot: 'B1', text: 'עזור לי למפות את הנושאים המרכזיים לסקירת ספרות על השפעת הכשרות על מסעדות קטנות בישראל.', note: 'זו מטרה ברורה: מיפוי נושאים לסקירת ספרות, בתחום מוגדר.' },
+  { id: 'b1x', slot: 'B1', decoy: true, text: 'כתוב לי עבודה סמינריונית על כשרות במסעדות.', note: 'המטרה ברורה, אבל זו בקשה שהמודל יכתוב את העבודה במקומך — הפרה של יושרה אקדמית, וגם לא תלמד ממנה.' },
+  { id: 'b1y', slot: 'B1', decoy: true, text: 'מה זה אוכל כשר?', note: 'שאלה בסיסית וצרה מדי. התשובה לא תקדם את סקירת הספרות.' },
+  { id: 'b2', slot: 'B2', text: 'העבודה היא לקורס במנהל עסקים, והמיקוד הוא בעלויות ובשיקולים של בעלי המסעדות.', note: 'זה הקשר: באיזה קורס מדובר ובמה העבודה מתמקדת.' },
+  { id: 'b3', slot: 'B3', text: 'פעל כספרן אקדמי שמכיר מקורות בכלכלה ובמשפט בישראל.', note: 'זה תפקיד: ספרן אקדמי יודע לאתר מקורות ולבנות אסטרטגיית חיפוש.' },
+  { id: 'b4', slot: 'B4', text: 'התייחס לישראל בלבד, הצג עמדות שונות באופן מאוזן, ואל תמציא מקורות.', note: 'אלה מגבלות וכללים: תחום גאוגרפי, איזון בין עמדות, ואיסור להמציא מקורות.' },
+  { id: 'bm', slot: 'B3', decoy: true, text: 'פעל כבעל מסעדה שמתנגד לכל פיקוח כשרות.', note: 'זה תפקיד מוטה: הוא יציג צד אחד של הוויכוח ולא יעזור לאתר מקורות אקדמיים.' },
+  { id: 'b5', slot: 'B5', text: 'פרט את נושא עלויות ההשגחה, והצע מונחי חיפוש בעברית ובאנגלית למאגרי מאמרים.', note: 'זו איטרציה טובה: בקשה ממוקדת שממשיכה מהתשובה הקודמת ומבקשת תוצר שימושי.' },
+  { id: 'b5x', slot: 'B5', decoy: true, text: 'לא טוב. נסה שוב.', note: 'המודל לא יודע מה לא היה טוב, ולכן עלול לחזור על אותה בעיה.' },
+  { id: 'b5y', slot: 'B5', decoy: true, text: 'פתח שיחה חדשה ושאל בדיוק את אותה שאלה.', note: 'בשיחה חדשה ההקשר נמחק, ואותה שאלה תניב תשובה דומה. עדיף לשפר בהמשך אותה שיחה.' }
+];
+
+/* ============ גאומטריה ============ */
+const CW = 220, CH = 165, T = 30, H = 26, TW = 20;
+// col 0 מימין -> x מסכי משמאל
+SLOTS.forEach(s => { s.y = s.task === 'A' ? 0 : 1; s.x = 4 - s.col; s.shape = (s.y ? 'B' : 'A') + (s.x === 4 ? 'R' : s.x === 0 ? 'L' : 'M'); });
+const SH = { // 1 = בליטה החוצה, -1 = שקע, 0 = שפה ישרה
+  AR: { t: 0, r: 0, b: 1, l: -1 }, AM: { t: 0, r: 1, b: 1, l: -1 }, AL: { t: 0, r: 1, b: 1, l: 0 },
+  BR: { t: -1, r: 0, b: 0, l: -1 }, BM: { t: -1, r: 1, b: 0, l: -1 }, BL: { t: -1, r: 1, b: 0, l: 0 }
+};
+const slotById = Object.fromEntries(SLOTS.map(s => [s.id, s]));
+PIECES.forEach(p => { p.shape = slotById[p.slot].shape; });
+const pieceById = Object.fromEntries(PIECES.map(p => [p.id, p]));
+
+function seg(x0, y0, ux, uy, nx, ny, L, s) {
+  const end = `L${x0 + ux * L} ${y0 + uy * L}`;
+  if (!s) return end;
+  const c = L / 2;
+  const P = (dx, d) => { const t = c + dx * TW; return (x0 + ux * t + nx * d * H * s).toFixed(1) + ' ' + (y0 + uy * t + ny * d * H * s).toFixed(1); };
+  return `L${P(-1, 0)} C${P(-.6, 0)} ${P(-.4, .15)} ${P(-.6, .35)} C${P(-1.25, .75)} ${P(-.8, 1)} ${P(0, 1)} C${P(.8, 1)} ${P(1.25, .75)} ${P(.6, .35)} C${P(.4, .15)} ${P(.6, 0)} ${P(1, 0)} ` + end;
+}
+function shapePath(key, ox = 0, oy = 0) {
+  const e = SH[key], x = T + ox, y = T + oy;
+  return `M${x} ${y} ` + seg(x, y, 1, 0, 0, -1, CW, e.t) + ' ' + seg(x + CW, y, 0, 1, 1, 0, CH, e.r) + ' ' +
+    seg(x + CW, y + CH, -1, 0, 0, 1, CW, e.b) + ' ' + seg(x, y + CH, 0, -1, -1, 0, CH, e.l) + ' Z';
+}
+
+/* ============ מצב ורינדור ============ */
+const $ = id => document.getElementById(id);
+const board = $('board'), outline = $('outline'), root = document.documentElement;
+let placed = {}, mistakes = 0, selected = null, drag = null, B = 1;
+const els = {};
+
+function setB() {
+  B = Math.min(1, $('wrap').clientWidth / 1160);
+  root.style.setProperty('--b', B);
+}
+function say(kind, title, body) {
+  $('bar').className = 'bar ' + (kind || '');
+  $('barT').textContent = title; $('barB').textContent = body;
+}
+function stats() {
+  const n = Object.keys(placed).length;
+  $('cnt').textContent = n + '/10'; $('err').textContent = mistakes;
+  [...$('steps').children].forEach(li => {
+    const all = SLOTS.filter(s => s.step === li.dataset.step);
+    li.classList.toggle('on', all.every(s => placed[s.id]));
+  });
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+const COLORS = ['c1', 'c2'];
+function makePiece(p, ci) {
+  const el = document.createElement('div');
+  el.className = 'pc ' + COLORS[ci % 2]; el.dataset.id = p.id; el.tabIndex = 0;
+  el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'חלק: ' + p.text);
+  el.innerHTML = `<svg viewBox="0 0 ${CW + 2 * T} ${CH + 2 * T}" aria-hidden="true"><path d="${shapePath(p.shape)}"/></svg><div class="tx"></div>`;
+  el.querySelector('.tx').textContent = p.text;
+  el.style.setProperty('--rot', (Math.random() * 10 - 5).toFixed(1) + 'deg');
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSelect(el); } else if (e.key === 'Escape') select(null); });
+  els[p.id] = el;
+  return el;
+}
+
+function build() {
+  placed = {}; mistakes = 0; selected = null;
+  $('steps').innerHTML = Object.entries(STEPS).map(([k, v]) => `<li data-step="${k}">${v}</li>`).join('');
+  outline.innerHTML = SLOTS.map(s => `<path d="${shapePath(s.shape, s.x * CW, s.y * CH)}"/>`).join('');
+  board.querySelectorAll('.slot,.pc').forEach(n => n.remove());
+  board.classList.remove('done'); document.body.classList.remove('fin');
+  SLOTS.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'slot'; b.dataset.id = s.id;
+    b.style.setProperty('--x', s.x); b.style.setProperty('--y', s.y);
+    b.setAttribute('aria-label', `משימה ${TASKS[s.task].tag}, ${STEPS[s.step]}: ${s.q}`);
+    b.innerHTML = `<span class="h"></span><span class="q"></span>`;
+    b.querySelector('.h').textContent = TASKS[s.task].tag + ' · ' + STEPS[s.step];
+    b.querySelector('.q').textContent = s.q;
+    b.addEventListener('click', () => slotClick(s.id));
+    board.appendChild(b);
+  });
+  const order = shuffle(PIECES.slice());
+  ['trayTop', 'trayBot'].forEach((t, i) => {
+    const tray = $(t); tray.innerHTML = '';
+    order.slice(i * 10, i * 10 + 10).forEach((p, j) => {
+      const c = document.createElement('div'); c.className = 'cell';
+      c.style.marginTop = (Math.random() * 14 - 6).toFixed(0) + 'px';
+      c.appendChild(makePiece(p, i * 10 + j + Math.floor(j / 5))); tray.appendChild(c);
+    });
+  });
+  $('reveal').hidden = true;
+  stats();
+  say('', 'איך משחקים', 'גררו חלק אל חריץ בפאזל, או לחצו על חלק ואז על חריץ. לחיצה על חריץ ריק מציגה את השאלה שלו.');
+}
+
+/* ============ בחירה ולחיצה ============ */
+function select(el) {
+  if (selected) selected.classList.remove('sel');
+  selected = el;
+  board.querySelectorAll('.slot').forEach(b => b.classList.toggle('ready', !!el && !placed[b.dataset.id]));
+  if (el) { el.classList.add('sel'); say('', 'נבחר חלק', pieceById[el.dataset.id].text + ' — עכשיו לחצו על החריץ המתאים.'); }
+}
+function toggleSelect(el) { if (el.closest('.board')) return; select(selected === el ? null : el); }
+function slotClick(sid) {
+  if (selected) { const el = selected; select(null); tryPlace(el, sid); return; }
+  const s = slotById[sid];
+  if (!placed[sid]) say('', `משימה ${TASKS[s.task].tag} · ${STEPS[s.step]}`, s.q);
+}
+
+/* ============ גרירה ============ */
+function down(e) {
+  const el = e.currentTarget;
+  if (el.closest('.board') || e.button > 0) return;
+  e.preventDefault();
+  drag = { el, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, moved: false };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function move(e) {
+  if (!drag) return;
+  drag.px = e.clientX; drag.py = e.clientY;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    const r = drag.el.getBoundingClientRect();
+    drag.fx = (drag.sx - r.left) / r.width; drag.fy = (drag.sy - r.top) / r.height;
+    drag.moved = true; select(null); drag.el.classList.add('drag');
+    requestAnimationFrame(tick);
+  }
+  place();
+}
+function place() {
+  const w = (CW + 2 * T) * B, h = (CH + 2 * T) * B;
+  drag.el.style.left = (drag.px - drag.fx * w) + 'px';
+  drag.el.style.top = (drag.py - drag.fy * h) + 'px';
+  const s = slotAt(); board.querySelectorAll('.slot').forEach(b => b.classList.toggle('over', !!s && b.dataset.id === s));
+}
+function tick() {
+  if (!drag || !drag.moved) return;
+  const edge = 70, bh = $('bar').offsetHeight;
+  if (drag.py < edge) scrollBy(0, -14); else if (drag.py > innerHeight - bh - edge / 2) scrollBy(0, 14);
+  place();
+  requestAnimationFrame(tick);
+}
+function slotAt() {
+  const r = drag.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (const b of board.querySelectorAll('.slot')) {
+    const q = b.getBoundingClientRect();
+    if (cx >= q.left && cx <= q.right && cy >= q.top && cy <= q.bottom) return b.dataset.id;
+  }
+  return null;
+}
+function up() {
+  removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+  if (!drag) return;
+  const d = drag;
+  if (!d.moved) { drag = null; toggleSelect(d.el); return; }
+  const sid = slotAt();
+  board.querySelectorAll('.slot').forEach(b => b.classList.remove('over'));
+  drag = null;
+  if (sid) tryPlace(d.el, sid); else back(d.el);
+}
+function back(el, shake) {
+  el.classList.remove('drag'); el.style.left = el.style.top = '';
+  if (shake) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); setTimeout(() => el.classList.remove('nope'), 450); }
+}
+
+/* ============ בדיקת התאמה ============ */
+function tryPlace(el, sid) {
+  const p = pieceById[el.dataset.id], s = slotById[sid];
+  if (placed[sid]) { back(el, true); return say('bad', 'החריץ כבר מלא', 'נסו חריץ אחר.'); }
+  if (p.shape !== s.shape) { back(el, true); return say('bad', 'הצורה לא מתאימה', 'החלק הזה לא נכנס לחריץ הזה. חפשו חריץ בצורה שלו.'); }
+  if (s.answer !== p.id) {
+    mistakes++; stats(); back(el, true);
+    return say('bad', 'הצורה מתאימה, התוכן לא', p.note);
+  }
+  placed[sid] = p.id;
+  const cell = el.parentElement;
+  el.classList.remove('drag', 'sel', ...COLORS); el.classList.add(COLORS[(s.x + s.y) % 2]); el.style.left = el.style.top = '';
+  el.style.setProperty('--x', s.x); el.style.setProperty('--y', s.y);
+  el.tabIndex = -1; el.removeAttribute('role');
+  board.appendChild(el); if (cell && cell.classList.contains('cell')) cell.remove();
+  el.classList.add('snap');
+  const sb = board.querySelector(`.slot[data-id="${sid}"]`); sb.disabled = true; sb.tabIndex = -1;
+  stats();
+  say('good', 'נכון!', p.note);
+  if (Object.keys(placed).length === SLOTS.length) finish();
+}
+
+function finish() {
+  board.classList.add('done'); document.body.classList.add('fin');
+  $('doneTitle').textContent = mistakes === 0 ? 'הפאזל הושלם — בלי אף טעות' : `הפאזל הושלם, עם ${mistakes} ניסיונות שגויים בדרך`;
+  const box = $('prompts'); box.innerHTML = '';
+  ['A', 'B'].forEach(t => {
+    const rows = SLOTS.filter(s => s.task === t);
+    const card = document.createElement('article'); card.className = t === 'A' ? 'pr' : 'pr rb';
+    const h = document.createElement('h3'); h.textContent = TASKS[t].name; card.appendChild(h);
+    const dl = document.createElement('dl');
+    rows.forEach(s => {
+      const dt = document.createElement('dt'); dt.textContent = s.step === 'iterate' ? 'בקשת המשך (איטרציה)' : STEPS[s.step];
+      const dd = document.createElement('dd'); dd.textContent = pieceById[s.answer].text;
+      dl.append(dt, dd);
+    });
+    card.appendChild(dl);
+    const first = rows.filter(s => s.step !== 'iterate').map(s => pieceById[s.answer].text).join('\n');
+    const it = rows.find(s => s.step === 'iterate');
+    const copy = first + (it ? '\n\nבקשת המשך:\n' + pieceById[it.answer].text : '');
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'העתקת הפרומפט';
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(copy); btn.textContent = 'הועתק'; }
+      catch { btn.textContent = 'לא ניתן להעתיק — סמנו את הטקסט ידנית'; }
+    });
+    card.appendChild(btn);
+    box.appendChild(card);
+  });
+  $('reveal').hidden = false;
+  say('good', 'כל הכבוד!', 'שני הפרומפטים הושלמו. גללו למטה כדי לראות אותם במלואם.');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => $('reveal').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), reduce ? 0 : 900);
+}
+
+$('reset').addEventListener('click', build);
+addEventListener('keydown', e => { if (e.key === 'Escape') select(null); });
+const ro = new ResizeObserver(setB); ro.observe($('wrap'));
+setB(); build();
+window.__game = { SLOTS, PIECES, SH, tryPlace: (pid, sid) => tryPlace(els[pid], sid), state: () => ({ placed: { ...placed }, mistakes }) };
+}
+</script>
+</body>
+</html>
